@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/speak.py": { "maxDuration": 60 },
+    "api/onboard.py": { "maxDuration": 60 }
+  }
+}

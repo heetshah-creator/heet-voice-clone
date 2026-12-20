@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Voice</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1b;--mute:#6b6b66;--line:#e4e4df;--accent:#2f5bea;--accent-ink:#fff;
+--ok:#1f8a4c;--ok-bg:#e6f4ec;--warn:#a26200;--warn-bg:#fdf1dc;--bad:#c0392b;--bad-bg:#fbe7e4;--radius:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#ecece8;--mute:#9a9a93;--line:#33332f;
+--accent:#6f8cff;--accent-ink:#0d0d0c;--ok:#5fcf8c;--ok-bg:#16301f;--warn:#f0b450;--warn-bg:#352812;--bad:#ff7b6b;--bad-bg:#3a1a16}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none}
+.steps li{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.steps li.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.steps li.done{color:var(--ok);border-color:var(--ok)}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:0 0 16px}
+section[hidden]{display:none}
+h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:110px;resize:vertical}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:14px}
+.check input{margin-top:4px}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tips{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
+.points{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+.points b{display:block;margin-bottom:4px}
+.meter{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:7px;overflow:hidden;margin-top:12px}
+.meter div{height:100%;width:0;background:var(--ok);transition:width .08s}
+.status{font-size:13px;color:var(--mute);min-height:20px;margin-top:6px}
+.status.bad{color:var(--bad)}
+.timer{font-variant-numeric:tabular-nums;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.chip.pass{color:var(--ok);background:var(--ok-bg)}.chip.warn{color:var(--warn);background:var(--warn-bg)}.chip.fail{color:var(--bad);background:var(--bad-bg)}
+.tip{color:var(--mute);font-size:13px}
+audio{width:100%;height:40px;margin-top:6px}
+.line{padding:12px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border-bottom:0}
+.line .lbl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.line .txt{margin-top:2px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.resume{font-size:13px;color:var(--mute);margin-bottom:16px}
+.resume select{width:auto;display:inline-block;margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Add a voice</h1>
+  <p class="sub">Set up a new cloned voice: a good recording, a quick listen, then save. <a href="/">Speak with a saved voice →</a></p>
+  <label for="code">Access code</label>
+  <input type="text" id="code" autocomplete="off" placeholder="Ask Heet for the code" style="max-width:280px;-webkit-text-security:disc">
+  <ol class="steps" id="steps">
+    <li data-s="audio">1 Recording</li><li data-s="checks">2 Checks</li>
+    <li data-s="transcript">3 Transcript</li><li data-s="preview">4 Preview</li><li data-s="done">5 Saved</li>
+  </ol>
+
+  <section id="s-audio">
+    <h2>1. Recording</h2>
+    <div class="tabs"><button id="t-rec" class="on">Record now</button><button id="t-up">Upload audio or video</button></div>
+    <div id="p-rec">
+      <ul class="tips">
+        <li>Small quiet room, soft furnishings; no fan or AC noise.</li>
+        <li>Phone or mic about 15 cm from your mouth, slightly to the side.</li>
+        <li><b>Talk, don't read.</b> Speak about the points below like you're explaining to a colleague.</li>
+        <li>If you need to think, pause silently. Don't say "um". A sip of water first helps with mouth clicks.</li>
+        <li>Aim for 45–60 seconds of continuous talking.</li>
+      </ul>
+      <div class="points"><b>Talk about:</b>
+        <div>• What you work on, and who it's for</div>
+        <div>• Something that went well recently, and why</div>
+        <div>• Something tricky you're solving at the moment</div>
+        <div>• What you're planning to do next week</div>
+      </div>
+      <div class="row"><button class="primary" id="r-btn">Start recording</button><span class="timer" id="r-time">0:00</span></div>
+      <div class="meter"><div id="r-meter"></div></div>
+      <div class="status" id="r-status">The bar should bounce into the middle when you talk.</div>
+      <div id="r-review" hidden>
+        <audio id="r-audio" controls></audio>
+        <div class="row"><button class="primary" id="r-use">Use this recording</button><button id="r-again">Record again</button></div>
+      </div>
+    </div>
+    <div id="p-up" hidden>
+      <p class="note" style="margin-top:0">Upload a clip where <b>only this person</b> is speaking, with no music. Video files are fine: the audio is taken out. Max 4 MB per file. Automatic removal of music, crowd noise and other speakers is coming next.</p>
+      <input type="file" id="u-file" accept="audio/*,video/*">
+      <div class="row"><button class="primary" id="u-go" disabled>Upload and check</button></div>
+    </div>
+    <div class="status" id="a-busy"></div>
+  </section>
+
+  <section id="s-checks" hidden>
+    <h2>2. Recording checks</h2>
+    <table id="k-table"></table>
+    <div id="k-fail" class="err" hidden>This recording can't be used yet. Fix the items marked FAIL and try again.</div>
+    <div class="row"><button id="k-retry">Try a different recording</button></div>
+  </section>
+
+  <section id="s-transcript" hidden>
+    <h2>3. Cleaned clip and transcript</h2>
+    <p class="note" style="margin-top:0" id="x-clean"></p>
+    <audio id="x-audio" controls></audio>
+    <label for="x-text">Exactly what is said in the clip above. Fix any wrong words, especially names and technical terms.</label>
+    <textarea id="x-text"></textarea>
+    <div class="err" id="x-err"></div>
+    <div class="row"><button class="primary" id="x-go">Save and generate preview</button></div>
+    <div class="status" id="x-busy"></div>
+  </section>
+
+  <section id="s-preview" hidden>
+    <h2>4. Does this sound right?</h2>
+    <p class="note" style="margin-top:0">Five test lines covering short, long, Hindi, Hinglish and numbers. One take each.</p>
+    <div id="v-lines"></div>
+    <label for="v-name">Name for this voice</label>
+    <input type="text" id="v-name" placeholder="e.g. Heet – office recording">
+    <div class="row"><button class="primary" id="v-yes">Yes, save this voice</button><button id="v-redo">Not yet: try another recording</button><button id="v-again">Regenerate preview</button></div>
+    <div class="status" id="v-busy"></div>
+  </section>
+
+  <section id="s-done" hidden>
+    <h2>5. Voice saved</h2>
+    <p id="d-text"></p>
+    <div class="row"><a href="/"><button class="primary">Speak with it</button></a><button id="d-new">Add another voice</button></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const ORDER = ["audio","checks","transcript","preview","done"];
+let S = {};  // {checks, cleanup, reference (b64 mp3), transcript, lines}
+try { $("code").value = localStorage.getItem("vc_code") || ""; } catch(e){}
+$("code").onchange = () => { try { localStorage.setItem("vc_code", $("code").value); } catch(e){} };
+
+function show(step){
+  ORDER.forEach(s => $("s-"+s).hidden = s !== step);
+  const i = ORDER.indexOf(step);
+  document.querySelectorAll("#steps li").forEach((li,j) => { li.className = j<i ? "done" : j===i ? "on" : ""; });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function api(action, opts={}){
+  opts.headers = {...(opts.headers||{}), "X-Access-Code": $("code").value};
+  const r = await fetch(`/api/onboard?action=${action}`, opts);
+  const body = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(body.error || `Error ${r.status}`);
+  return body;
+}
+const post = (action, obj) => api(action, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(obj)});
+const busy = (el, msg) => el.innerHTML = msg ? `<span class="spin"></span>${msg}` : "";
+const needCode = () => { if($("code").value.trim()) return false; alert("Enter the access code at the top first."); return true; };
+
+// ---- 1. recording
+$("t-rec").onclick = () => { $("t-rec").className="on"; $("t-up").className=""; $("p-rec").hidden=false; $("p-up").hidden=true; };
+$("t-up").onclick = () => { $("t-up").className="on"; $("t-rec").className=""; $("p-up").hidden=false; $("p-rec").hidden=true; };
+let rec, chunks, stream, raf, t0, blob, quietSince=0;
+$("r-btn").onclick = async () => {
+  if(rec && rec.state==="recording"){ rec.stop(); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+  catch(e){ $("r-status").textContent = "Microphone access was blocked. Allow it in the browser, or use Upload."; $("r-status").className="status bad"; return; }
+  const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 2048;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); ctx.close();
+    blob = new Blob(chunks, {type: rec.mimeType}); $("r-audio").src = URL.createObjectURL(blob);
+    $("r-review").hidden = false; $("r-btn").textContent = "Start recording"; $("r-meter").style.width = "0";
+    const secs = (performance.now()-t0)/1000;
+    $("r-status").textContent = secs < 30 ? "That's short: 45–60 seconds gives a better voice." : "Listen back, then use it or record again.";
+    $("r-status").className = secs < 30 ? "status bad" : "status";
+  };
+  rec.start(); t0 = performance.now(); $("r-btn").textContent = "Stop"; $("r-review").hidden = true;
+  const tick = () => {
+    an.getFloatTimeDomainData(buf);
+    let sum=0, peak=0; for(const v of buf){ sum+=v*v; peak=Math.max(peak,Math.abs(v)); }
+    const db = 20*Math.log10(Math.sqrt(sum/buf.length)+1e-9);
+    $("r-meter").style.width = Math.max(0, Math.min(100, (db+60)*1.7)) + "%";
+    $("r-meter").style.background = peak > 0.98 ? "var(--bad)" : db > -45 ? "var(--ok)" : "var(--warn)";
+    const s = Math.floor((performance.now()-t0)/1000); $("r-time").textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+    if(peak > 0.98){ $("r-status").textContent = "Too loud: move the mic a little further away."; $("r-status").className="status bad"; }
+    else if(db < -50){ quietSince = quietSince || performance.now();
+      if(performance.now()-quietSince > 4000 && s > 3){ $("r-status").textContent = "Very quiet: move closer to the mic, or keep talking."; $("r-status").className="status bad"; } }
+    else { quietSince = 0; $("r-status").textContent = "Sounds good. Keep talking."; $("r-status").className="status"; }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+};
+$("r-again").onclick = () => { $("r-review").hidden = true; $("r-time").textContent = "0:00"; };
+$("r-use").onclick = () => sendAudio(blob, "recording.webm");
+$("u-file").onchange = e => $("u-go").disabled = !e.target.files.length;
+$("u-go").onclick = () => { const f = $("u-file").files[0];
+  if(f.size > 4e6){ $("a-busy").innerHTML = '<span class="err">That file is over 4 MB. Trim it, or export just the audio.</span>'; return; }
+  sendAudio(f, f.name); };
+async function sendAudio(file, name){
+  if(needCode()) return;
+  busy($("a-busy"), "Checking, cleaning and transcribing… (about 10–20 s)");
+  try {
+    S = await api("check", {method:"POST", headers:{"Content-Type": file.type || "application/octet-stream", "X-Filename": name}, body: file});
+    busy($("a-busy")); showChecks();
+  } catch(e){ $("a-busy").innerHTML = `<span class="err">${e.message}</span>`; }
+}
+
+// ---- 2. checks
+function showChecks(){
+  $("k-table").innerHTML = S.checks.map(c => `<tr><td><span class="chip ${c.status}">${c.status}</span></td><td><b>${c.check}</b><div class="tip">${c.value}</div></td><td class="tip">${c.tip||""}</td></tr>`).join("");
+  const failed = S.checks.some(c => c.status==="fail");
+  $("k-fail").hidden = !failed;
+  show("checks");
+  if(!failed) setTimeout(showTranscript, 900);
+}
+$("k-retry").onclick = () => show("audio");
+
+// ---- 3. transcript
+function showTranscript(){
+  const c = S.cleanup || {};
+  $("x-clean").textContent = `Cleaned: ${c.pauses_shortened} long pauses shortened (${c.gap_seconds_removed} s removed), background noise reduced, volume levelled. ${c.seconds} s clip.`;
+  $("x-audio").src = "data:audio/mpeg;base64," + S.reference;
+  $("x-text").value = S.transcript || "";
+  $("x-err").textContent = S.transcript_error || "";
+  show("transcript");
+}
+async function makePreview(statusEl){
+  busy(statusEl, "Generating 5 test lines… (about 10 s)");
+  const r = await post("preview", {reference: S.reference, transcript: S.transcript});
+  S.lines = r.lines; busy(statusEl); showPreview();
+}
+$("x-go").onclick = async () => {
+  S.transcript = $("x-text").value.trim();
+  if(!S.transcript){ $("x-err").textContent = "The transcript can't be empty."; return; }
+  $("x-go").disabled = true;
+  try { await makePreview($("x-busy")); } catch(e){ $("x-busy").innerHTML = `<span class="err">${e.message}</span>`; }
+  $("x-go").disabled = false;
+};
+
+// ---- 4. preview
+function showPreview(){
+  $("v-lines").innerHTML = S.lines.map(l => `<div class="line"><div class="lbl">${l.label}</div><div class="txt">${l.text}</div>${
+    l.error ? `<div class="err">Failed: ${l.error}</div>` : `<audio controls preload="none" src="data:audio/mpeg;base64,${l.audio}"></audio>`}</div>`).join("");
+  show("preview");
+}
+$("v-again").onclick = async () => { try { await makePreview($("v-busy")); } catch(e){ $("v-busy").innerHTML = `<span class="err">${e.message}</span>`; } };
+$("v-yes").onclick = async () => {
+  const name = $("v-name").value.trim();
+  if(!name){ $("v-busy").innerHTML = '<span class="err">Give the voice a name first.</span>'; return; }
+  busy($("v-busy"), "Saving the voice…");
+  try { const r = await post("approve", {name, reference: S.reference, transcript: S.transcript});
+        busy($("v-busy")); $("d-text").textContent = `"${r.name}" is saved and ready to use. Pick it on the speak page.`; show("done"); }
+  catch(e){ $("v-busy").innerHTML = `<span class="err">${e.message}</span>`; }
+};
+$("v-redo").onclick = () => show("audio");
+$("d-new").onclick = () => location.reload();
+</script>
+</body>
+</html>

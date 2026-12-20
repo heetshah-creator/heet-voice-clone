@@ -1,0 +1,6 @@
+{
+  "name": "heet-voice",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}
