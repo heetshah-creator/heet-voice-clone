@@ -1,0 +1,167 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Voice Clone Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering flow for one owner planning to self-host
+   IDEA a swimlane process chart: each step sits in the lane where it runs, the reason beside it
+   PICTURE two flows drawn down three lanes (browser, our server, outside service) with connecting arrows
+   COLOUR steel lanes, black ink, white cards, alarm red for outside services, green for the self-host replacement
+   TYPE Inter Tight 600/700 + Inter
+   LAYOUT laptop: lanes left, "why" column right; 720px: why under each step; phone: one column, lane as a tag */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#22272b);--lane:light-dark(#e3e8ec,#1c2024);--card:light-dark(#ffffff,#1d2125);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#a3adb5);--line:light-dark(#b9c2c9,#3a4248);--red:#e8251a;--redbg:light-dark(#fde7e5,#3a1714);--green:light-dark(#1d7a46,#4cc483);--greenbg:light-dark(#e3f4ea,#13301f);--blue:light-dark(#2f5fd0,#7ea2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.2vw,46px);font-weight:700;max-width:24ch}
+h2{font-size:clamp(24px,2.6vw,30px);font-weight:700}
+p{margin:.4em 0;max-width:70ch}
+.lede{font-size:18px;color:var(--mute);margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:var(--mute);margin-top:18px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.tabs{display:flex;gap:8px;margin:26px 0 14px;flex-wrap:wrap}
+.tabs button{font:600 15px Inter,sans-serif;padding:10px 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flow{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr);column-gap:18px;row-gap:26px;padding-bottom:12px}
+.lanebg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr);column-gap:18px;pointer-events:none}
+.lanebg div{background:var(--lane);border-radius:12px}.lanebg div:last-child{background:none}
+.lh{position:relative;font:600 13px Inter,sans-serif;color:var(--mute);padding:12px 12px 0}
+.lh b{display:block;font:700 15px "Inter Tight",sans-serif;color:var(--ink)}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{position:relative;z-index:1;margin:0 10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:9px;padding:10px 12px 11px;font-size:14px;line-height:1.4}
+.node.api{border-left-color:var(--red);background:var(--redbg)}
+.node.web{border-left-color:var(--blue)}
+.node .n{font:700 12px Inter,sans-serif;color:var(--mute)}
+.node b{display:block;font:600 15.5px "Inter Tight",sans-serif;margin:1px 0 3px}
+.node .via{display:block;font-size:12.5px;color:var(--mute);margin-top:5px}
+.node.api .via{color:var(--red);font-weight:600}
+.node .next{display:block;margin-top:7px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;font-weight:600;color:var(--green)}
+.node .lt{display:none}
+.why{position:relative;z-index:1;align-self:center;font-size:14.5px;line-height:1.5;color:var(--ink);border-left:2px solid var(--line);padding:2px 0 2px 14px}
+.why b{font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--card);border-radius:10px;overflow:hidden;margin-top:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px}
+.tag.r{background:var(--redbg);color:var(--red)}.tag.g{background:var(--greenbg);color:var(--green)}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:12px}
+.iss{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:12px 14px;font-size:14.5px}
+.iss.todo{border-left-color:var(--mute)}
+code{font:13.5px ui-monospace,Menlo,monospace;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.flow,.lanebg{grid-template-columns:repeat(3,minmax(0,1fr))}.lanebg div:last-child{display:none}.lh.w{display:none}.why{grid-column:1/-1!important;margin:-14px 10px 0;background:var(--bg);border-left:0;border-radius:8px;padding:8px 12px;font-size:14px}.node{margin:0 6px}}
+@media(max-width:600px){.flow{grid-template-columns:minmax(0,1fr);row-gap:22px}.lanebg,.lh{display:none}.node{grid-column:1!important;margin:0}.node .lt{display:inline;font-weight:600;color:var(--mute)}.why{grid-column:1!important;margin:-12px 0 0}table{font-size:13px}th,td{padding:7px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>How a voice is cloned and spoken, step by step</h1>
+  <p class="lede">Each step sits in the lane where it runs today, with the reason we do it, learned from the tests so far. Red steps call an outside service; the green line under each says what replaces it when we self-host on Modal.</p>
+  <div class="legend"><span><i style="background:var(--blue)"></i>Browser</span><span><i style="background:var(--ink)"></i>Our server (Vercel function, ffmpeg)</span><span><i style="background:var(--red)"></i>Outside service</span><span><i style="background:var(--green)"></i>Self-host replacement</span></div>
+  <div class="tabs" role="group" aria-label="Choose a flow">
+    <button id="t-clone" aria-pressed="true">Cloning a voice</button>
+    <button id="t-gen" aria-pressed="false">Speaking a script</button>
+  </div>
+  <div class="flow" id="flow"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Self-hosting status</h2>
+  <p>What each outside service becomes on Modal, and how far it has been tested.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Job</th><th>Today</th><th>Self-host with</th><th>Tested</th><th>GPU</th><th>Licence</th></tr></thead>
+    <tbody id="host"></tbody>
+  </table></div>
+  <p class="foot" style="margin-top:10px">Fish Community License: free commercial use only under $500K annual revenue; a commercial licence from Fish is needed above that, whether using the API or self-hosting. The others are MIT or Apache 2.0.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Known gaps</h2>
+  <div class="issues" id="issues"></div>
+  <p class="foot" style="margin-top:18px">Test results are in <code>bakeoff/report.md</code>. Generated test audio is in Heet's Fish voice; expected outputs were written by Claude and have not been checked by a Hindi speaker.</p>
+</div></section>
+
+<script>
+{
+const L={web:0,srv:1,api:2};
+const LN=["Browser","Our server","Outside service"];
+const flows={
+clone:[
+ {l:"web",t:"Record or upload",d:"Recorder with a level meter, or any audio/video file up to 4 MB.",why:"<b>Talked, not read.</b> Reading a script gave tsk-ing, umm-ing and a robotic clone; casual talking cloned best, so the page coaches that. Upload covers videos of a CM or an actor. 4 MB is Vercel's request limit."},
+ {l:"srv",t:"Convert to one format",d:"ffmpeg turns phone memos and videos into a WAV.",via:"ffmpeg (imageio-ffmpeg)",why:"Phone and video formats vary; every later step expects the same mono WAV."},
+ {l:"srv",t:"Check: amount of speech",d:"Fail under 10 s of speech, warn under 20 s.",via:"our code",why:"<b>The clone learns from speech, not silence.</b> Short clips gave weaker likeness; 30–60 s of continuous talking is what the tips ask for. Every check stops bad clips here, before previews spend credit."},
+ {l:"srv",t:"Check: volume",d:"Fail under −45 dB, warn under −35 dB.",via:"our code",why:"<b>Too quiet means noise wins.</b> Turning a quiet clip up later raises the background with it. An early quiet clip was even rejected by Sarvam."},
+ {l:"srv",t:"Check: background noise",d:"Fail under 15 dB above background, warn under 25 dB.",via:"our code",why:"<b>Noise gets cloned too.</b> Office and fan noise in the reference carries into every generated line. Cleanup can only remove a little of it."},
+ {l:"srv",t:"Check: distortion",d:"Fail over 0.1% clipped samples, warn over 0.01%.",via:"our code",why:"<b>Clipping can't be undone.</b> A recording that was too loud stays harsh, and the clone copies the harshness."},
+ {l:"srv",t:"Clean: cut long pauses",d:"Gaps over 0.25 s shortened, using a silence level set from this clip's own speech and noise.",via:"ffmpeg",why:"<b>Drama 3 copies pacing.</b> Long gaps and hesitations made slow, hesitant clones; in testing this removed about 4 s of gaps from a 30 s take."},
+ {l:"srv",t:"Clean: remove rumble",d:"80 Hz high-pass filter.",via:"ffmpeg",why:"AC hum, desk knocks and phone handling sit below the voice; cutting them doesn't change how the voice sounds."},
+ {l:"srv",t:"Clean: light denoise",d:"Gentle noise reduction (afftdn, 12 dB).",via:"ffmpeg",why:"Takes off steady hiss. Kept gentle on purpose: strong noise reduction also changes the voice the clone learns from."},
+ {l:"srv",t:"Clean: set loudness",d:"−23 LUFS, peaks at most −3 dB.",via:"ffmpeg",why:"<b>Louder sounded blown out.</b> References at −16 to −18 LUFS made Drama 3 distort (“speaker fat raha hai”); −23 fixed it."},
+ {l:"srv",t:"Clean: trim to 30 s",d:"Cut at 30 s with a short fade, saved as the reference.",via:"ffmpeg",why:"30 s was the reference length in every test that sounded good, and keeps each request small."},
+ {l:"api",t:"Transcribe the clip",d:"Exact words of the cleaned clip, shown for editing.",via:"Sarvam Saaras v3",next:"Trelis Tara on Modal (L4)",why:"<b>Drama 3 reads the reference with its words.</b> Sending the exact transcript gave the closest clones (0.89–0.91 similarity). Editable because names and jargon get misheard."},
+ {l:"api",t:"Preview 5 lines",d:"Short, long English, Hindi, Hinglish, numbers. Clip sent with each request.",via:"Fish API, Drama 3",next:"Self-hosted Drama 3 on Modal (H100)",why:"<b>Hear it before saving.</b> These five cover where clones fail: short lines, long sentences, Hindi, Hinglish and numbers. Nothing is stored yet."},
+ {l:"api",t:"Save the voice",d:"On “satisfied”: private voice, enhancement off, exact transcript.",via:"Fish API (voice library)",next:"Store clip + transcript ourselves",why:"<b>Reuse without re-uploading.</b> The speak page lists saved voices. Enhancement is off: on was sometimes better, sometimes worse; off was always good. Self-hosted Drama 3 keeps nothing, so we'll store the clip ourselves."},
+ {l:"web",t:"Voice ready",d:"Appears in the speak page's voice list.",why:"Anyone with the access code can now use it."}],
+gen:[
+ {l:"web",t:"Type the script",d:"Up to 1,000 characters, English, Hindi or Hinglish in any script, plus a pronunciation list.",why:"<b>Type naturally.</b> People write Hinglish in Roman; conversion is the server's job. The pronunciation list fixes names like Pickrr that get misread."},
+ {l:"srv",t:"Split into sentences",d:"Apply pronunciations, then split on . ! ? । and line breaks.",via:"our code",why:"Language is decided per sentence, so a Hindi line and an English line in one script are each handled correctly."},
+ {l:"api",t:"Detect the language",d:"Hindi/Hinglish, English, or another Indian language.",via:"Sarvam text-lid",next:"Sarvam-M or a small LLM on Modal",why:"<b>Each language is treated differently.</b> Hindi gets converted, English stays English, and Marathi, Gujarati, Bengali or Tamil are left as typed: Drama 3 speaks them, and converting them to Hindi changed the words."},
+ {l:"api",t:"Hinglish → Devanagari",d:"Written fully in Devanagari, English words too; numbers in Hindi words; acronyms letter by letter.",via:"Sarvam transliterate",next:"LLM for spelling; numbers and times in our code",why:"<b>The biggest quality fix so far.</b> Roman Hinglish came out with an English accent; the same line in Devanagari sounded right. Numbers in words so they're read correctly; times are rewritten first because “9:30am” was read as night."},
+ {l:"srv",t:"English numbers",d:"Money, ordinals, times; IDs and phone numbers digit by digit.",via:"our code (num2words)",why:"Order IDs and OTPs must be read digit by digit; amounts as amounts. Rules do this every time, no model needed."},
+ {l:"web",t:"Review prepared text",d:"Shown and editable before any audio; “Prepare only” is free.",why:"<b>Catch mistakes before paying.</b> A wrong conversion is visible here and fixable by hand."},
+ {l:"srv",t:"Chunk",d:"Sentences grouped into pieces of at most 250 characters.",via:"our code",why:"<b>Long inputs drift.</b> A long single request lost the voice partway; sentence-sized pieces keep it steady."},
+ {l:"api",t:"Generate each piece",d:"Drama 3 with the saved voice, one take, two retries on errors.",via:"Fish API, Drama 3",next:"Self-hosted Drama 3 on Modal (H100)",why:"<b>Drama 3 won the comparison:</b> most human and best Hindi (ElevenLabs sounded unlike Heet, Sarvam robotic). One take, because takes sounded alike; short lines plain, because padding tricks sounded the same."},
+ {l:"srv",t:"Stitch and finish",d:"Trim edge silence, 0.25 s gaps, −18 LUFS, MP3 or 8 kHz μ-law/PCM.",via:"ffmpeg",why:"Natural pauses between pieces, even volume across them, and an 8 kHz format ready for Engage phone calls."},
+ {l:"web",t:"Play or download",d:"Audio player and download button.",why:"Ready to use in an ad, a video patch or a call flow."}]};
+const box=document.getElementById('flow');
+let cur='clone';
+function render(){
+  const steps=flows[cur];
+  box.innerHTML='<div class="lanebg"><div></div><div></div><div></div><div></div></div>'+
+   LN.map((n,i)=>`<div class="lh" style="grid-column:${i+1};grid-row:1"><b>${n}</b>${["what the person sees","Vercel function, ffmpeg","Fish, Sarvam"][i]}</div>`).join('')+
+   '<div class="lh w" style="grid-column:4;grid-row:1"><b>Why we do it</b>what the tests showed</div><svg id="wires"></svg>'+
+   steps.map((s,i)=>`<div class="node ${s.l==='api'?'api':s.l==='web'?'web':''}" style="grid-column:${L[s.l]+1};grid-row:${i+2}"><span class="n">${i+1}<span class="lt"> · ${LN[L[s.l]]}</span></span><b>${s.t}</b>${s.d}${s.via?`<span class="via">${s.via}</span>`:''}${s.next?`<span class="next">→ self-host: ${s.next}</span>`:''}</div><div class="why" style="grid-column:4;grid-row:${i+2}">${s.why}</div>`).join('');
+  wire();
+}
+function wire(){
+  const svg=box.querySelector('#wires');if(!svg)return;
+  const b=box.getBoundingClientRect(),ns=[...box.querySelectorAll('.node')];
+  let d='';
+  for(let i=0;i<ns.length-1;i++){
+    const a=ns[i].getBoundingClientRect(),c=ns[i+1].getBoundingClientRect();
+    const x1=a.left+a.width/2-b.left,y1=a.bottom-b.top,x2=c.left+c.width/2-b.left,y2=c.top-b.top-4;
+    const m=(y1+y2)/2;
+    d+=Math.abs(x1-x2)<2?`M${x1} ${y1}V${y2}`:`M${x1} ${y1}V${m}H${x2}V${y2}`;
+  }
+  svg.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)"/>`+
+   ns.slice(1).map(n=>{const c=n.getBoundingClientRect();const x=c.left+c.width/2-b.left,y=c.top-b.top;return `<path d="M${x-5} ${y-8}L${x} ${y-1}L${x+5} ${y-8}" fill="none" stroke="var(--mute)" stroke-width="2"/>`}).join('');
+}
+const ro=new ResizeObserver(wire);ro.observe(box);
+['clone','gen'].forEach(k=>document.getElementById('t-'+k).onclick=()=>{cur=k;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.id==='t-'+k));render();try{localStorage.setItem('vp_flow',k)}catch(e){}});
+try{const s=localStorage.getItem('vp_flow');if(s&&flows[s]){cur=s;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.id==='t-'+s))}}catch(e){}
+render();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(wire);
+const host=[
+ ["Voice generation (preview + speak)","Fish API, Drama 3","Drama 3 via fish-speech on Modal","Matched the API on voice similarity (0.88 vs 0.85); 7–14 s per line vs 0.5–5 s on the API. SGLang was 1.5–2.3× faster but hung after restarts.","H100","Fish Community"],
+ ["Voice library","Fish private voices","Reference clip + transcript in our storage","Self-hosted Drama 3 takes the clip with every request, as the preview step already does.","none","ours"],
+ ["Transcription","Sarvam Saaras v3","Trelis Tara","Hindi/Hinglish 0.9% character errors, same as Sarvam; English 2.3% word errors in mixed mode. IndicConformer 600M: 1.2%, but writes English in Devanagari.","L4","Apache 2.0"],
+ ["Script prep (language + Devanagari)","Sarvam text-lid + transliterate","Sarvam-M 24B now; a 2–4B model to test, numbers and times in code","30 fresh sentences: 2.3% character errors vs 9.7% for today's Sarvam; 30/30 languages right. IndicLID + IndicXlit failed (17/32).","H100 (small model: L4)","Apache 2.0"]];
+document.getElementById('host').innerHTML=host.map(r=>`<tr><td data-l="Job"><b>${r[0]}</b></td><td data-l="Today"><span class="tag r">${r[1]}</span></td><td data-l="Self-host with"><span class="tag g">${r[2]}</span></td><td data-l="Tested">${r[3]}</td><td data-l="GPU">${r[4]}</td><td data-l="Licence">${r[5]}</td></tr>`).join('');
+const issues=[
+ ["Times other than :00 and :30","Sarvam reads “4:15pm” as 4:30 in the evening. Fix: spell all numbers and times in our code (bakeoff/hindi_numbers.py already does)."],
+ ["Uploads over 4 MB","Vercel caps request bodies; long videos must be trimmed or exported as audio first."],
+ ["No speaker or music separation","An upload must contain only the target speaker."],
+ ["Shared access code","Anyone with the code can create voices and spend Fish credit."],
+ ["No consent record","The consent step was removed; consent is kept outside the tool."],
+ ["Word check not built","Plan: Tara transcribes each generated line; regenerate only when words differ.",1],
+ ["Hindi-only IndicConformer untested","Needs manual access approval from AI4Bharat.",1]];
+document.getElementById('issues').innerHTML=issues.map(i=>`<div class="iss${i[2]?' todo':''}"><b>${i[0]}</b><br>${i[1]}</div>`).join('');
+}
+</script>
+
+</body></html>
